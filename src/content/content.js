@@ -256,65 +256,69 @@ async function sendFinalAugmentedPrompt(selectedSkillIds, allSkills, originalUse
   }, 400);
 }
 
+let currentActiveSkillsForUI = [];
+let isVisualObserverAttached = false;
+
 /**
- * Muta el DOM en tiempo real para interceptar la burbuja del usuario recién creada,
- * oculta el enorme bloque de contexto y lo reemplaza por los "Chips" resplandecientes.
+ * Muta el DOM en tiempo real para interceptar la burbuja del usuario.
+ * Observador persistente: sobrevive a los re-renders (optimistic UI) del framework React de Gemini.
  */
 function formatFinalPromptVisually(activeSkills) {
-  let formatted = false;
+  currentActiveSkillsForUI = activeSkills; // Update global state for consecutive renders
+  
+  if (isVisualObserverAttached) return;
+  isVisualObserverAttached = true;
   
   const observer = new MutationObserver(() => {
-    if (formatted) return;
+    const userQueries = document.querySelectorAll('.chat-history .user-query-container');
+    
+    userQueries.forEach(queryContainer => {
+      const contentDiv = queryContainer.querySelector('.message-content') || 
+                         queryContainer.querySelector('[data-message-content]') ||
+                         queryContainer;
+                         
+      const textSnapshot = contentDiv.innerText;
 
-    // Buscar el último bloque de chat del historial (el que se acaba de lanzar)
-    const lastTurn = document.querySelector('.chat-history .conversation-container:last-child');
-    if (!lastTurn) return;
+      if (textSnapshot && textSnapshot.includes('[AGENT SKILLS CONTEXT]') && textSnapshot.includes('[USER REQUEST]')) {
+        
+        // Anti-infinite loop: check if we already injected our wrapper in this exact tree
+        if (contentDiv.querySelector('.agent-chips-wrapper')) return;
 
-    const contentDiv = lastTurn.querySelector('.message-content') || 
-                       lastTurn.querySelector('[data-message-content]') ||
-                       lastTurn.querySelector('.user-query-container');
-                       
-    // Alternativa por si el framework inyecta en <p> múltiples
-    const textSnapshot = lastTurn.innerText;
+        // Construcción del HTML de los Chips (Pills)
+        const chipsHtml = currentActiveSkillsForUI.map(skill => 
+          `<div class="agent-chip"><span class="agent-chip-icon">⚡</span> ${skill.name}</div>`
+        ).join('');
+        
+        const chipsWrapper = `<div class="agent-chips-wrapper" style="margin-bottom: 12px; display: flex; flex-wrap: wrap;">${chipsHtml}</div>`;
 
-    if (textSnapshot && textSnapshot.includes('[AGENT SKILLS CONTEXT]') && textSnapshot.includes('[USER REQUEST]')) {
-      formatted = true;
-      observer.disconnect();
+        // Extracción del prompt original del usuario
+        const splitText = textSnapshot.split('[USER REQUEST]');
+        const userRealPrompt = splitText.length > 1 ? splitText[1].trim() : textSnapshot;
 
-      // Construcción del HTML de los Chips (Pills)
-      const chipsHtml = activeSkills.map(skill => 
-        `<div class="agent-chip"><span class="agent-chip-icon">⚡</span> ${skill.name}</div>`
-      ).join('');
-      
-      const chipsWrapper = `<div class="agent-chips-wrapper" style="margin-bottom: 12px; display: flex; flex-wrap: wrap;">${chipsHtml}</div>`;
-
-      // Extracción del prompt original del usuario
-      const splitText = textSnapshot.split('[USER REQUEST]');
-      const userRealPrompt = splitText.length > 1 ? splitText[1].trim() : textSnapshot;
-
-      // Buscar el nodo exacto que contenga el texto para no romper bordes ni avatares
-      const treeWalker = document.createTreeWalker(lastTurn, NodeFilter.SHOW_ELEMENT, {
-        acceptNode: function(node) {
-          if (node.innerText && node.innerText.includes('[AGENT SKILLS CONTEXT]') && node.children.length === 0) {
-            return NodeFilter.FILTER_ACCEPT;
+        // Buscar el nodo exacto que contenga el texto para no romper bordes
+        const treeWalker = document.createTreeWalker(contentDiv, NodeFilter.SHOW_ELEMENT, {
+          acceptNode: function(node) {
+            if (node.innerText && node.innerText.includes('[AGENT SKILLS CONTEXT]') && node.children.length === 0) {
+              return NodeFilter.FILTER_ACCEPT;
+            }
+            return NodeFilter.FILTER_SKIP;
           }
-          return NodeFilter.FILTER_SKIP;
+        });
+        
+        const targetNode = treeWalker.nextNode() || contentDiv;
+        
+        if (targetNode) {
+          // Reemplazar de forma segura
+          targetNode.innerHTML = chipsWrapper;
+          
+          const realTextNode = document.createElement('div');
+          realTextNode.style.whiteSpace = 'pre-wrap';
+          realTextNode.textContent = userRealPrompt;
+          
+          targetNode.appendChild(realTextNode);
         }
-      });
-      
-      const targetNode = treeWalker.nextNode() || contentDiv;
-      
-      if (targetNode) {
-        // Envolver el prompt real protegiendo contra secuencias HTML (XSS safe textContent vs innerHTML mixto)
-        targetNode.innerHTML = chipsWrapper;
-        
-        const realTextNode = document.createElement('div');
-        realTextNode.style.whiteSpace = 'pre-wrap';
-        realTextNode.textContent = userRealPrompt;
-        
-        targetNode.appendChild(realTextNode);
       }
-    }
+    });
   });
 
   observer.observe(document.body, { childList: true, subtree: true });
