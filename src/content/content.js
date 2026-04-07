@@ -1,9 +1,23 @@
 console.log("⚡ Agent Skills Extension content script loaded.");
 
 let isSendingProgrammatically = false;
+let extensionEnabled = true;
+
+// ── GET TOGGLE STATE ──
+chrome.storage.local.get(['extensionEnabled'], (result) => {
+  if (result.extensionEnabled !== undefined) {
+    extensionEnabled = result.extensionEnabled;
+  }
+});
+chrome.storage.onChanged.addListener((changes, namespace) => {
+  if (namespace === 'local' && changes.extensionEnabled) {
+    extensionEnabled = changes.extensionEnabled.newValue;
+  }
+});
 
 // Intercept 'Enter' key in the chat input
 document.addEventListener('keydown', async (e) => {
+  if (!extensionEnabled) return; // Bail early, let native Gemini logic run
   if (isSendingProgrammatically) return;
 
   const target = e.target;
@@ -24,6 +38,7 @@ document.addEventListener('keydown', async (e) => {
 
 // Intercept 'Click' on the Send button
 document.addEventListener('click', async (e) => {
+  if (!extensionEnabled) return; // Bail early
   if (isSendingProgrammatically) return;
   
   const sendBtn = e.target.closest('.send-button');
@@ -43,6 +58,8 @@ document.addEventListener('click', async (e) => {
  * Orchestrates fetching skills and prepending them to the prompt.
  */
 async function processAndSendPrompt(editor, userPrompt) {
+  if (isSendingProgrammatically) return; // Prevent loop
+
   // 1. Fetch skills from background DB
   const rawResponse = await new Promise((resolve) => {
     chrome.runtime.sendMessage({ action: 'GET_SKILLS' }, resolve);
@@ -90,13 +107,14 @@ Respond strictly in JSON format. Example: ["ui-canvas", "other-skill"]`;
   // 4. Trigger Send button programmatically after UI state reflow
   setTimeout(() => {
     const sendButton = document.querySelector('.send-button');
-    if (sendButton && !sendButton.disabled) {
+    if (sendButton && !sendButton.disabled && skills.length > 0) {
       sendButton.click();
       
       // If skills exist, start observing for the JSON response
-      if (skills.length > 0) {
-        observeRouterResponse(skills, userPrompt);
-      }
+      observeRouterResponse(skills, userPrompt);
+    } else if (sendButton && skills.length === 0) {
+      // Just fallback send
+      sendButton.click();
     }
     isSendingProgrammatically = false;
   }, 100);

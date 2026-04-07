@@ -8,6 +8,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   
   let editingSkillId = null;
 
+  // ── EXTENSION TOGGLE ──
+  const extensionToggle = document.getElementById('extension-toggle');
+  chrome.storage.local.get(['extensionEnabled'], (result) => {
+    // Defaults to true
+    extensionToggle.checked = result.extensionEnabled !== false;
+  });
+  extensionToggle.addEventListener('change', (e) => {
+    chrome.storage.local.set({ extensionEnabled: e.target.checked });
+  });
+
   // ── CREATE FORM refs ──
   const nameInput    = document.getElementById('skill-name-input');
   const descInput    = document.getElementById('skill-desc-input');
