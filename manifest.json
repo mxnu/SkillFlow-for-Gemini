@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Gemini Agent Skills",
+  "name": "SkillFlow for Gemini",
   "version": "1.0.0",
   "description": "Dynamic Context Orchestrator for Google Gemini",
   "icons": {
