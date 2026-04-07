@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="popup.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Agent Skills</title>
+</head>
+<body>
+  <div class="header">
+    <div class="glow"></div>
+    <div class="header-content">
+      <div class="logo">
+        ⚡
+      </div>
+      <h1>Agent Skills</h1>
+    </div>
+  </div>
+  
+  <div class="container">
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="upload">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="14" height="14"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        Upload .md
+      </button>
+      <button class="tab-btn" data-tab="create">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="14" height="14"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        Create New
+      </button>
+    </div>
+
+    <!-- TAB: Upload -->
+    <div class="tab-panel active" id="tab-upload">
+      <div class="upload-area" id="drop-zone">
+        <input type="file" id="file-input" multiple accept=".md" />
+        <div class="upload-icon">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="32" height="32"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+        </div>
+        <p>Drop skill <b>.md</b> files here<br>or <span class="highlight">browse</span></p>
+      </div>
+    </div>
+
+    <!-- TAB: Create -->
+    <div class="tab-panel" id="tab-create">
+      <div class="create-form">
+        <div class="form-group">
+          <label for="skill-name-input">Skill Name</label>
+          <input type="text" id="skill-name-input" placeholder="e.g. ui-canvas" spellcheck="false" />
+        </div>
+        <div class="form-group">
+          <label for="skill-desc-input">Description</label>
+          <input type="text" id="skill-desc-input" placeholder="What does this skill do?" />
+        </div>
+        <div class="form-group">
+          <label for="skill-content-input">Content <span class="label-hint">(Markdown supported)</span></label>
+          <textarea id="skill-content-input" rows="6" placeholder="You are a UI expert..."></textarea>
+        </div>
+        <div class="form-actions">
+          <span id="form-error" class="form-error"></span>
+          <button id="save-skill-btn" class="btn-primary">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="14" height="14"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            Save Skill
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="skills-section">
+      <div class="skills-header">
+        <h2>Active Skills</h2>
+        <span id="skill-count" class="badge">0</span>
+      </div>
+      <div id="skills-list" class="skills-list">
+        <!-- Prompts injected dynamically -->
+      </div>
+    </div>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
